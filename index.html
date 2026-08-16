@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#FF9933">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="KisanApp">
+<meta name="description" content="भारतीय किसानों के लिए फसल मौसम डैशबोर्ड">
+<link rel="manifest" href="./manifest.json">
+<!-- Apple touch icon fallback (inline SVG data URI) -->
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23FF9933'/><text y='.9em' font-size='80' x='10'>🌾</text></svg>">
+<title>🌾 किसान फसल डैशबोर्ड</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&family=Noto+Sans+Devanagari:wght@400;600;700;800&display=swap');
+
+  :root {
+    --soil:#6B4423; --leaf:#2d7a2d; --sun:#FFD700;
+    --card-bg:#FFFDF5; --border:#e8d8b0; --text:#2C2C1E; --muted:#7A7055;
+    --saffron:#FF9933; --ig:#138808;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;overflow-x:hidden;}
+
+  body{
+    font-family:'Noto Sans Devanagari','Nunito',sans-serif;
+    background:#1a3a1a;
+    background-image:radial-gradient(ellipse at top,#2d5a2d 0%,#1a3a1a 60%);
+    min-height:100vh; color:var(--text);
+    /* Safe area for notch phones */
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* ── INSTALL BANNER ── */
+  #installBanner{
+    display:none; background:linear-gradient(135deg,#FF9933,#138808);
+    color:#fff; padding:12px 16px; align-items:center; gap:10px;
+    box-shadow:0 2px 10px rgba(0,0,0,0.3); z-index:1000; position:sticky; top:0;
+  }
+  #installBanner.show{display:flex;}
+  #installBanner .ib-text{flex:1; font-size:0.82rem; font-weight:700; font-family:'Noto Sans Devanagari',sans-serif;}
+  #installBanner .ib-btn{background:#FFD700;color:#3a2000;border:none;border-radius:20px;padding:7px 16px;font-weight:800;font-size:0.8rem;cursor:pointer;white-space:nowrap;font-family:'Nunito',sans-serif;}
+  #installBanner .ib-close{background:rgba(255,255,255,0.2);border:none;color:#fff;border-radius:50%;width:28px;height:28px;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;}
+
+  /* iOS install tip */
+  #iosTip{display:none;background:#1a1a2e;color:#fff;padding:14px 16px;text-align:center;font-size:0.78rem;font-family:'Noto Sans Devanagari',sans-serif;line-height:1.6;position:fixed;bottom:0;left:0;right:0;z-index:2000;border-top:3px solid #FF9933;}
+  #iosTip.show{display:block;}
+  #iosTip .tip-close{background:#FF9933;color:#fff;border:none;border-radius:20px;padding:6px 20px;margin-top:8px;cursor:pointer;font-weight:700;}
+
+  /* ── OFFLINE BADGE ── */
+  #offlineBadge{display:none;background:#c0392b;color:#fff;text-align:center;padding:6px;font-size:0.75rem;font-weight:700;font-family:'Noto Sans Devanagari',sans-serif;}
+  #offlineBadge.show{display:block;}
+
+  /* HEADER */
+  .header{
+    background:linear-gradient(135deg,#FF9933 0%,#e8820a 40%,#138808 100%);
+    border-bottom:4px solid var(--sun);
+    padding:12px 16px; display:flex; align-items:center; justify-content:space-between;
+    box-shadow:0 4px 20px rgba(0,0,0,0.4);
+  }
+  .logo{display:flex;align-items:center;gap:10px;}
+  .logo-icon{font-size:2.2rem;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.3));}
+  .logo-text{font-family:'Fredoka One',cursive;font-size:1.5rem;color:#fff;letter-spacing:1px;text-shadow:2px 2px 6px rgba(0,0,0,0.5);}
+  .logo-hi{font-family:'Noto Sans Devanagari',sans-serif;font-size:0.8rem;color:#fff8e0;font-weight:700;display:block;}
+  .logo-sub{font-size:0.55rem;color:rgba(255,255,255,0.85);font-weight:700;letter-spacing:1.5px;text-transform:uppercase;}
+  .header-right{display:flex;align-items:center;gap:8px;}
+  .coin-badge{background:linear-gradient(135deg,#FFD700,#FFA500);border-radius:20px;padding:5px 10px;display:flex;align-items:center;gap:4px;font-weight:800;font-size:0.85rem;color:#3a2000;}
+  .level-badge{background:rgba(255,255,255,0.15);border:2px solid rgba(255,255,255,0.35);border-radius:20px;padding:5px 10px;font-weight:700;font-size:0.72rem;color:#fff;}
+
+  /* SEASON BAR */
+  .season-bar{display:flex;border-bottom:3px solid rgba(255,255,255,0.1);}
+  .season-tab{
+    flex:1;padding:10px 4px;text-align:center;cursor:pointer;
+    font-weight:800;font-size:0.72rem;transition:all 0.3s;border:none;
+    display:flex;flex-direction:column;align-items:center;gap:1px;
+    font-family:'Noto Sans Devanagari',sans-serif;
+  }
+  .season-tab .s-icon{font-size:1.2rem;}
+  .season-tab .s-en{font-size:0.5rem;opacity:0.75;font-family:'Nunito',sans-serif;font-weight:700;text-transform:uppercase;}
+  .season-tab.kharif{background:linear-gradient(180deg,#4CAF50,#2e7d32);color:#e8ffe8;}
+  .season-tab.rabi  {background:linear-gradient(180deg,#0277BD,#01579B);color:#e1f5fe;}
+  .season-tab.zaid  {background:linear-gradient(180deg,#FF8F00,#E65100);color:#fff8e1;}
+  .season-tab.winter{background:linear-gradient(180deg,#6A1B9A,#4A148C);color:#f3e5f5;}
+  .season-tab.active{filter:brightness(1.3);box-shadow:inset 0 -4px 0 rgba(255,255,255,0.5);}
+
+  /* BOTTOM NAV — mobile app feel */
+  .bottom-nav{
+    position:fixed;bottom:0;left:0;right:0;
+    background:#1a2a1a;border-top:2px solid #3d7a3d;
+    display:flex;z-index:100;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;padding:8px 4px;cursor:pointer;color:#7a9a7a;border:none;background:none;transition:color 0.2s;}
+  .nav-item.active{color:#FFD700;}
+  .nav-item .n-icon{font-size:1.3rem;}
+  .nav-item .n-label{font-size:0.55rem;font-weight:700;font-family:'Noto Sans Devanagari',sans-serif;margin-top:2px;}
+
+  /* MAIN — with bottom nav padding */
+  .main{max-width:1440px;margin:0 auto;padding:14px 12px 90px 12px;}
+
+  /* PAGE SECTIONS */
+  .page{display:none;}
+  .page.active{display:block;}
+
+  /* STATS ROW */
+  .stats-row{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px;}
+  .stat-card{background:var(--card-bg);border:2px solid var(--border);border-radius:12px;padding:12px;display:flex;align-items:center;gap:10px;}
+  .stat-icon{font-size:1.8rem;}
+  .stat-val{font-family:'Fredoka One',cursive;font-size:1.35rem;color:var(--soil);line-height:1;}
+  .stat-label{font-size:0.6rem;font-weight:800;color:var(--muted);font-family:'Noto Sans Devanagari',sans-serif;}
+  .stat-change{font-size:0.65rem;font-weight:700;margin-top:2px;}
+  .stat-change.up{color:#27ae60;}
+
+  /* CARDS */
+  .card{background:var(--card-bg);border:2px solid var(--border);border-radius:14px;padding:14px;box-shadow:0 3px 12px rgba(0,0,0,0.1);margin-bottom:14px;}
+  .card-title{font-family:'Fredoka One',cursive;font-size:1rem;color:var(--soil);margin-bottom:12px;display:flex;align-items:center;gap:6px;padding-bottom:8px;border-bottom:2px dashed var(--border);flex-wrap:wrap;}
+  .card-title .hi{font-family:'Noto Sans Devanagari',sans-serif;font-size:0.75rem;color:var(--muted);font-weight:700;}
+
+  /* WEATHER */
+  .weather-strip{background:linear-gradient(135deg,#1976D2,#0D47A1);border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;margin-bottom:10px;color:white;}
+  .weather-today{display:flex;align-items:center;gap:8px;}
+  .weather-emoji{font-size:1.8rem;}
+  .weather-temp{font-family:'Fredoka One',cursive;font-size:1.2rem;}
+  .weather-desc{font-size:0.65rem;font-weight:700;opacity:0.9;font-family:'Noto Sans Devanagari',sans-serif;}
+  .weather-week{display:flex;gap:5px;flex:1;justify-content:flex-end;}
+  .weather-day{text-align:center;}
+  .weather-day .wd-emoji{font-size:0.9rem;}
+  .weather-day .wd-label{font-size:0.5rem;font-weight:700;opacity:0.8;}
+
+  /* FIELD GRID */
+  .field-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:10px;}
+  .plot{aspect-ratio:1;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:1.3rem;cursor:pointer;border:2px solid;transition:transform 0.15s;position:relative;overflow:hidden;}
+  .plot:active{transform:scale(0.93);}
+  .plot .crop-label{font-size:0.36rem;font-weight:800;margin-top:1px;color:rgba(0,0,0,0.65);font-family:'Noto Sans Devanagari',sans-serif;text-align:center;line-height:1.2;}
+  .plot .growth-bar{position:absolute;bottom:0;left:0;height:4px;background:#5cb85c;border-radius:0 0 6px 6px;}
+  .plot.ready{animation:readyPulse 2s infinite;}
+  @keyframes readyPulse{0%,100%{box-shadow:0 0 0 0 rgba(92,184,92,0.7);}50%{box-shadow:0 0 0 7px rgba(92,184,92,0);}}
+  .plot.soil    {background:#c8a46a;border-color:#a07840;}
+  .plot.seedling{background:#d4e8a0;border-color:#8fba40;}
+  .plot.growing {background:#b0d86a;border-color:#78a820;}
+  .plot.ready   {background:#8ec44e;border-color:#5a9020;}
+  .plot.water   {background:#c0dff0;border-color:#60a0cc;}
+  .field-legend{display:flex;flex-wrap:wrap;gap:5px;}
+  .legend-item{display:flex;align-items:center;gap:4px;font-size:0.6rem;font-weight:700;color:var(--muted);font-family:'Noto Sans Devanagari',sans-serif;}
+  .legend-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0;}
+
+  /* CALENDAR */
+  .cal-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .calendar-grid{display:grid;grid-template-columns:100px repeat(12,1fr);gap:2px;min-width:620px;}
+  .cal-header{font-weight:800;text-align:center;padding:3px 1px;color:var(--muted);font-size:0.55rem;text-transform:uppercase;}
+  .cal-crop{font-weight:700;padding:4px 3px;color:var(--soil);display:flex;flex-direction:column;gap:1px;font-family:'Noto Sans Devanagari',sans-serif;font-size:0.7rem;}
+  .cal-crop .cal-en{font-size:0.5rem;color:var(--muted);font-family:'Nunito',sans-serif;}
+  .cal-cell{border-radius:3px;height:30px;}
+  .cal-cell.grow   {background:linear-gradient(135deg,#a8d880,#5cb85c);}
+  .cal-cell.harvest{background:linear-gradient(135deg,#FFD700,#FFA500);}
+  .cal-cell.peak   {background:linear-gradient(135deg,#ff6b6b,#d63031);box-shadow:0 0 4px rgba(214,48,49,0.4);}
+  .cal-cell.empty  {background:#f0ebe0;}
+  .cal-cell.prep   {background:linear-gradient(135deg,#c8a46a,#a07840);}
+  .cal-legend{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;}
+  .cal-legend-item{display:flex;align-items:center;gap:5px;font-size:0.65rem;font-weight:700;color:var(--muted);font-family:'Noto Sans Devanagari',sans-serif;}
+  .cal-dot{width:12px;height:12px;border-radius:3px;}
+
+  /* PRICE CHART */
+  .chart-container{position:relative;height:150px;display:flex;align-items:flex-end;gap:4px;padding-top:20px;}
+  .chart-bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative;}
+  .chart-bar{width:100%;border-radius:6px 6px 0 0;cursor:pointer;transition:filter 0.2s;position:relative;display:flex;justify-content:center;min-height:5px;}
+  .chart-bar:active{filter:brightness(1.2);}
+  .chart-bar .bar-val{position:absolute;top:-16px;font-size:0.55rem;font-weight:800;white-space:nowrap;color:var(--soil);}
+  .chart-month{font-size:0.52rem;color:var(--muted);text-align:center;font-family:'Noto Sans Devanagari',sans-serif;}
+
+  /* VEG GALLERY */
+  .veg-scroll{display:grid;grid-template-columns:repeat(auto-fill,minmax(85px,1fr));gap:8px;}
+  .veg-card{background:white;border:2px solid var(--border);border-radius:10px;padding:10px 6px;text-align:center;cursor:pointer;transition:transform 0.15s;position:relative;}
+  .veg-card:active{transform:scale(0.95);}
+  .veg-card .veg-emoji{font-size:1.7rem;display:block;margin-bottom:3px;}
+  .veg-card .veg-hi{font-family:'Noto Sans Devanagari',sans-serif;font-size:0.72rem;font-weight:800;color:var(--soil);display:block;line-height:1.2;}
+  .veg-card .veg-en{font-size:0.52rem;color:var(--muted);font-weight:700;display:block;margin-top:1px;}
+  .veg-card .veg-season{position:absolute;top:3px;right:4px;font-size:0.42rem;font-weight:900;padding:2px 4px;border-radius:6px;font-family:'Nunito',sans-serif;}
+  .veg-card .s-kharif{background:#e8fce8;color:#2e7d32;}
+  .veg-card .s-rabi  {background:#e3f2fd;color:#0277BD;}
+  .veg-card .s-zaid  {background:#fff8e1;color:#E65100;}
+  .veg-card .s-all   {background:#f3e5f5;color:#6A1B9A;}
+  .veg-card .veg-price{font-size:0.58rem;font-weight:800;color:#d63031;margin-top:3px;display:block;}
+
+  /* FERTILISER */
+  .fert-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;}
+  .fert-card{background:white;border-radius:10px;padding:12px;border:2px solid var(--border);position:relative;overflow:hidden;transition:transform 0.15s;}
+  .fert-card:active{transform:scale(0.97);}
+  .fert-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;}
+  .fert-card.nitrogen::before  {background:linear-gradient(90deg,#2ecc71,#27ae60);}
+  .fert-card.phosphorus::before{background:linear-gradient(90deg,#e67e22,#d35400);}
+  .fert-card.potassium::before {background:linear-gradient(90deg,#9b59b6,#8e44ad);}
+  .fert-card.compost::before   {background:linear-gradient(90deg,#795548,#5d4037);}
+  .fert-card.lime::before      {background:linear-gradient(90deg,#607d8b,#455a64);}
+  .fert-card.zinc::before      {background:linear-gradient(90deg,#00bcd4,#0097a7);}
+  .fert-card.urea::before      {background:linear-gradient(90deg,#ff9800,#e65100);}
+  .fert-card.dap::before       {background:linear-gradient(90deg,#8bc34a,#558b2f);}
+  .fert-icon{font-size:1.6rem;margin-bottom:3px;}
+  .fert-name{font-family:'Fredoka One',cursive;font-size:0.85rem;color:var(--soil);}
+  .fert-name-hi{font-family:'Noto Sans Devanagari',sans-serif;font-size:0.65rem;color:var(--muted);font-weight:700;margin-bottom:3px;}
+  .fert-symbol{position:absolute;top:8px;right:8px;font-weight:900;font-size:0.9rem;color:var(--muted);opacity:0.3;}
+  .fert-desc{font-size:0.62rem;color:var(--muted);margin:3px 0 6px;line-height:1.4;font-family:'Noto Sans Devanagari',sans-serif;}
+  .fert-crops{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:6px;}
+  .fert-crop-tag{background:#f0ebe0;border-radius:20px;padding:2px 6px;font-size:0.55rem;font-weight:700;color:var(--soil);font-family:'Noto Sans Devanagari',sans-serif;}
+  .fert-meter{margin-top:4px;}
+  .fert-meter-label{display:flex;justify-content:space-between;font-size:0.58rem;font-weight:700;color:var(--muted);margin-bottom:2px;}
+  .fert-bar{height:5px;background:#eee;border-radius:10px;overflow:hidden;}
+  .fert-fill{height:100%;border-radius:10px;transition:width 0.8s ease;}
+
+  /* MODAL (plot detail) */
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:500;align-items:flex-end;justify-content:center;}
+  .modal-overlay.show{display:flex;}
+  .modal{background:var(--card-bg);border-radius:20px 20px 0 0;padding:20px;width:100%;max-width:480px;max-height:60vh;overflow-y:auto;}
+  .modal-handle{width:40px;height:4px;background:#ddd;border-radius:2px;margin:0 auto 14px;}
+  .modal-title{font-family:'Fredoka One',cursive;font-size:1.2rem;color:var(--soil);margin-bottom:6px;}
+  .modal-close{float:right;background:none;border:none;font-size:1.4rem;cursor:pointer;color:var(--muted);}
+  .modal-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:0.8rem;font-family:'Noto Sans Devanagari',sans-serif;}
+  .modal-row:last-child{border-bottom:none;}
+  .modal-key{color:var(--muted);font-weight:700;}
+  .modal-val{color:var(--soil);font-weight:800;}
+
+  ::-webkit-scrollbar{width:6px;}
+  ::-webkit-scrollbar-thumb{background:#3d7a3d;border-radius:3px;}
+</style>
+</head>
+<body>
+
+<!-- OFFLINE BADGE -->
+<div id="offlineBadge">📵 आप ऑफलाइन हैं — डेटा कैश से दिखाया जा रहा है</div>
+
+<!-- INSTALL BANNER -->
+<div id="installBanner">
+  <span style="font-size:1.5rem">🌾</span>
+  <div class="ib-text">किसान App इंस्टॉल करें — बिना इंटरनेट भी चलेगा!</div>
+  <button class="ib-btn" id="installBtn">📲 इंस्टॉल करें</button>
+  <button class="ib-close" id="bannerClose">✕</button>
+</div>
+
+<!-- iOS TIP -->
+<div id="iosTip">
+  📱 iPhone पर App Install करने के लिए:<br>
+  नीचे <strong>Share</strong> बटन (□↑) दबाएं → <strong>"Add to Home Screen"</strong> चुनें<br>
+  <button class="tip-close" onclick="document.getElementById('iosTip').classList.remove('show')">समझ गया ✓</button>
+</div>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon">🌾</div>
+    <div>
+      <span class="logo-hi">किसान फसल डैशबोर्ड</span>
+      <div class="logo-text">KisanApp</div>
+      <div class="logo-sub">भारतीय सब्ज़ियाँ · Indian Vegetables</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="coin-badge">🪙 ₹4,820</div>
+    <div class="level-badge" id="onlineStatus">🟢 Online</div>
+  </div>
+</div>
+
+<!-- SEASON TABS -->
+<div class="season-bar">
+  <button class="season-tab kharif active" onclick="setSeason('kharif',this)">
+    <span class="s-icon">🌧️</span>खरीफ<span class="s-en">Jun–Nov</span>
+  </button>
+  <button class="season-tab rabi" onclick="setSeason('rabi',this)">
+    <span class="s-icon">❄️</span>रबी<span class="s-en">Nov–Apr</span>
+  </button>
+  <button class="season-tab zaid" onclick="setSeason('zaid',this)">
+    <span class="s-icon">☀️</span>ज़ायद<span class="s-en">Mar–Jun</span>
+  </button>
+  <button class="season-tab winter" onclick="setSeason('winter',this)">
+    <span class="s-icon">🌿</span>सर्दी<span class="s-en">Special</span>
+  </button>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main">
+
+  <!-- PAGE: खेत (Farm) -->
+  <div class="page active" id="page-farm">
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-icon">🌱</div><div><div class="stat-val" id="statPlots">16</div><div class="stat-label">सक्रिय खेत</div></div></div>
+      <div class="stat-card"><div class="stat-icon">🧺</div><div><div class="stat-val" id="statHarvest">4</div><div class="stat-label">कटाई तैयार</div><div class="stat-change" style="color:#FFD700;font-size:0.65rem;">⚡ अभी काटें!</div></div></div>
+      <div class="stat-card"><div class="stat-icon">🌡️</div><div><div class="stat-val" id="statTemp">32°C</div><div class="stat-label">तापमान</div></div></div>
+      <div class="stat-card"><div class="stat-icon">📈</div><div><div class="stat-val" id="statRevenue">₹18k</div><div class="stat-label">मौसम आय</div><div class="stat-change up">↑ 22%</div></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🗺️ आपका खेत <span class="hi">Farm Plots</span></div>
+      <div class="weather-strip">
+        <div class="weather-today">
+          <div class="weather-emoji" id="weatherEmoji">⛈️</div>
+          <div><div class="weather-temp" id="weatherTemp">32°C</div><div class="weather-desc" id="weatherDesc">मानसून वर्षा</div></div>
+        </div>
+        <div class="weather-week" id="weekWeather">
+          <div class="weather-day"><div class="wd-emoji">🌧️</div><div class="wd-label">सोम</div></div>
+          <div class="weather-day"><div class="wd-emoji">⛅</div><div class="wd-label">मंगल</div></div>
+          <div class="weather-day"><div class="wd-emoji">☀️</div><div class="wd-label">बुध</div></div>
+          <div class="weather-day"><div class="wd-emoji">🌦️</div><div class="wd-label">गुरु</div></div>
+          <div class="weather-day"><div class="wd-emoji">🌧️</div><div class="wd-label">शुक्र</div></div>
+        </div>
+      </div>
+      <div class="field-grid" id="fieldGrid"></div>
+      <div class="field-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#c8a46a"></div>खाली</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#d4e8a0"></div>अंकुर</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#b0d86a"></div>बढ़त</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#8ec44e"></div>तैयार 🔔</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#c0dff0"></div>सिंचाई</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE: कैलेंडर (Calendar) -->
+  <div class="page" id="page-calendar">
+    <div class="card">
+      <div class="card-title">📅 वार्षिक फसल कैलेंडर <span class="hi">Annual Calendar</span></div>
+      <div class="cal-wrap"><div class="calendar-grid" id="calendarGrid"></div></div>
+      <div class="cal-legend">
+        <div class="cal-legend-item"><div class="cal-dot" style="background:linear-gradient(135deg,#c8a46a,#a07840)"></div>तैयारी</div>
+        <div class="cal-legend-item"><div class="cal-dot" style="background:linear-gradient(135deg,#a8d880,#5cb85c)"></div>बढ़त</div>
+        <div class="cal-legend-item"><div class="cal-dot" style="background:linear-gradient(135deg,#FFD700,#FFA500)"></div>कटाई</div>
+        <div class="cal-legend-item"><div class="cal-dot" style="background:linear-gradient(135deg,#ff6b6b,#d63031)"></div>🔥 शीर्ष</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">📊 मासिक मंडी भाव <span class="hi">Market Price Index</span></div>
+      <div style="position:relative;padding-left:30px;">
+        <div class="chart-container" id="priceChart"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE: सब्ज़ियाँ (Vegetables) -->
+  <div class="page" id="page-vegs">
+    <div class="card">
+      <div class="card-title">🥬 भारतीय सब्ज़ियाँ <span class="hi">All Indian Vegetables</span></div>
+      <div class="veg-scroll" id="vegGallery"></div>
+    </div>
+  </div>
+
+  <!-- PAGE: खाद (Fertiliser) -->
+  <div class="page" id="page-fert">
+    <div class="card">
+      <div class="card-title">🧪 खाद एवं उर्वरक <span class="hi">Fertiliser Guide</span></div>
+      <div class="fert-grid" id="fertGrid"></div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="nav-item active" onclick="showPage('farm',this)">
+    <span class="n-icon">🌾</span><span class="n-label">खेत</span>
+  </button>
+  <button class="nav-item" onclick="showPage('calendar',this)">
+    <span class="n-icon">📅</span><span class="n-label">कैलेंडर</span>
+  </button>
+  <button class="nav-item" onclick="showPage('vegs',this)">
+    <span class="n-icon">🥬</span><span class="n-label">सब्ज़ियाँ</span>
+  </button>
+  <button class="nav-item" onclick="showPage('fert',this)">
+    <span class="n-icon">🧪</span><span class="n-label">खाद</span>
+  </button>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="plotModal" onclick="closeModal(event)">
+  <div class="modal" id="modalBox">
+    <div class="modal-handle"></div>
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-title" id="modalTitle"></div>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────
+const MONTHS    = ['जन','फर','मार','अप्र','मई','जून','जुल','अग','सित','अक्त','नव','दिस'];
+const MONTHS_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+const ALL_VEGS = [
+  {hi:'टमाटर',     en:'Tomato',          icon:'🍅', season:'kharif', price:'₹25/kg'},
+  {hi:'भिंडी',     en:'Okra/Bhindi',     icon:'🌿', season:'kharif', price:'₹20/kg'},
+  {hi:'बैंगन',     en:'Brinjal',         icon:'🍆', season:'kharif', price:'₹18/kg'},
+  {hi:'करेला',     en:'Bitter Gourd',    icon:'🥒', season:'kharif', price:'₹30/kg'},
+  {hi:'लौकी',      en:'Bottle Gourd',    icon:'🥬', season:'kharif', price:'₹15/kg'},
+  {hi:'तोरई',      en:'Ridge Gourd',     icon:'🌿', season:'kharif', price:'₹22/kg'},
+  {hi:'कद्दू',     en:'Pumpkin',         icon:'🎃', season:'kharif', price:'₹12/kg'},
+  {hi:'अरबी',      en:'Taro Root',       icon:'🥔', season:'kharif', price:'₹28/kg'},
+  {hi:'मक्का',     en:'Corn/Maize',      icon:'🌽', season:'kharif', price:'₹10/kg'},
+  {hi:'हरी मिर्च', en:'Green Chilli',    icon:'🌶️', season:'kharif', price:'₹60/kg'},
+  {hi:'पालक',      en:'Spinach',         icon:'🌿', season:'kharif', price:'₹20/kg'},
+  {hi:'आलू',       en:'Potato',          icon:'🥔', season:'rabi',   price:'₹18/kg'},
+  {hi:'प्याज',     en:'Onion',           icon:'🧅', season:'rabi',   price:'₹35/kg'},
+  {hi:'लहसुन',     en:'Garlic',          icon:'🧄', season:'rabi',   price:'₹80/kg'},
+  {hi:'गाजर',      en:'Carrot',          icon:'🥕', season:'rabi',   price:'₹25/kg'},
+  {hi:'मूली',      en:'Radish',          icon:'🌿', season:'rabi',   price:'₹15/kg'},
+  {hi:'शलजम',      en:'Turnip',          icon:'🟣', season:'rabi',   price:'₹12/kg'},
+  {hi:'फूलगोभी',   en:'Cauliflower',     icon:'🥦', season:'rabi',   price:'₹30/kg'},
+  {hi:'पत्तागोभी', en:'Cabbage',         icon:'🥬', season:'rabi',   price:'₹22/kg'},
+  {hi:'ब्रोकली',   en:'Broccoli',        icon:'🥦', season:'rabi',   price:'₹55/kg'},
+  {hi:'मटर',       en:'Green Peas',      icon:'🫛', season:'rabi',   price:'₹40/kg'},
+  {hi:'चुकंदर',    en:'Beetroot',        icon:'🟣', season:'rabi',   price:'₹20/kg'},
+  {hi:'मेथी',      en:'Fenugreek',       icon:'🌿', season:'rabi',   price:'₹30/kg'},
+  {hi:'सरसों साग', en:'Mustard Greens',  icon:'🌿', season:'rabi',   price:'₹18/kg'},
+  {hi:'खीरा',      en:'Cucumber',        icon:'🥒', season:'zaid',   price:'₹20/kg'},
+  {hi:'तरबूज',     en:'Watermelon',      icon:'🍉', season:'zaid',   price:'₹15/kg'},
+  {hi:'खरबूज',     en:'Muskmelon',       icon:'🍈', season:'zaid',   price:'₹22/kg'},
+  {hi:'टिंडा',     en:'Apple Gourd',     icon:'🍏', season:'zaid',   price:'₹25/kg'},
+  {hi:'परवल',      en:'Pointed Gourd',   icon:'🟢', season:'zaid',   price:'₹35/kg'},
+  {hi:'चप्पन कद्दू',en:'Zucchini',       icon:'🥒', season:'zaid',   price:'₹40/kg'},
+  {hi:'धनिया',     en:'Coriander',       icon:'🌿', season:'all',    price:'₹15/गुच्छा'},
+  {hi:'पुदीना',    en:'Mint',            icon:'🌿', season:'all',    price:'₹12/गुच्छा'},
+  {hi:'लेट्यूस',   en:'Lettuce',         icon:'🥬', season:'all',    price:'₹45/kg'},
+  {hi:'हरी प्याज', en:'Spring Onion',    icon:'🌿', season:'all',    price:'₹25/kg'},
+  {hi:'अदरक',      en:'Ginger',          icon:'🫚', season:'all',    price:'₹90/kg'},
+  {hi:'हल्दी',     en:'Turmeric',        icon:'🟡', season:'all',    price:'₹120/kg'},
+];
+
+const CROPS = [
+  {hi:'टमाटर',    en:'Tomato',      icon:'🍅', prep:[1,5],   grow:[2,3,6,7],   harvest:[4,5,8,9],   peak:[4,8],   ferts:['नाइट्रोजन','DAP','पोटाश']},
+  {hi:'भिंडी',    en:'Bhindi',      icon:'🌿', prep:[5],     grow:[6,7],        harvest:[8,9],        peak:[7,8],   ferts:['यूरिया','पोटाश']},
+  {hi:'बैंगन',    en:'Baingan',     icon:'🍆', prep:[5,10],  grow:[6,7,11,12], harvest:[8,9,1,2],   peak:[8,1],   ferts:['नाइट्रोजन','पोटाश']},
+  {hi:'आलू',      en:'Aloo',        icon:'🥔', prep:[9,10],  grow:[11,12,1],    harvest:[2,3],        peak:[2,3],   ferts:['DAP','यूरिया','पोटाश']},
+  {hi:'प्याज',    en:'Pyaz',        icon:'🧅', prep:[9],     grow:[10,11,12],   harvest:[1,2,3],      peak:[2,3],   ferts:['नाइट्रोजन','पोटाश']},
+  {hi:'गाजर',     en:'Gajar',       icon:'🥕', prep:[9,10],  grow:[11,12],      harvest:[1,2],        peak:[1,2],   ferts:['फास्फोरस','जिंक']},
+  {hi:'फूलगोभी',  en:'Gobhi',       icon:'🥦', prep:[8,9],   grow:[10,11],      harvest:[12,1],       peak:[12,1],  ferts:['नाइट्रोजन','DAP']},
+  {hi:'मटर',      en:'Matar',       icon:'🫛', prep:[9,10],  grow:[11,12],      harvest:[1,2],        peak:[1,2],   ferts:['फास्फोरस','जिंक']},
+  {hi:'करेला',    en:'Karela',      icon:'🥒', prep:[2,3],   grow:[4,5],        harvest:[6,7],        peak:[6,7],   ferts:['नाइट्रोजन','पोटाश']},
+  {hi:'लौकी',     en:'Lauki',       icon:'🥬', prep:[5],     grow:[6,7],        harvest:[8,9],        peak:[7,8],   ferts:['नाइट्रोजन','DAP']},
+  {hi:'कद्दू',    en:'Kaddu',       icon:'🎃', prep:[5,6],   grow:[7,8],        harvest:[9,10],       peak:[9,10],  ferts:['फास्फोरस','चूना']},
+  {hi:'हरी मिर्च',en:'Mirch',       icon:'🌶️', prep:[1,5],   grow:[3,4,7,8],    harvest:[5,6,9,10],  peak:[5,9],   ferts:['नाइट्रोजन','पोटाश']},
+  {hi:'पालक',     en:'Palak',       icon:'🌿', prep:[8,9],   grow:[10,11],      harvest:[12,1],       peak:[11,12], ferts:['नाइट्रोजन','गोबर खाद']},
+  {hi:'मेथी',     en:'Methi',       icon:'🌿', prep:[9,10],  grow:[11,12],      harvest:[1,2],        peak:[12,1],  ferts:['नाइट्रोजन','गोबर खाद']},
+  {hi:'लहसुन',    en:'Lahsun',      icon:'🧄', prep:[9,10],  grow:[11,12,1],    harvest:[2,3,4],      peak:[3,4],   ferts:['फास्फोरस','जिंक']},
+  {hi:'खीरा',     en:'Kheera',      icon:'🥒', prep:[2,3],   grow:[4,5],        harvest:[5,6],        peak:[5,6],   ferts:['नाइट्रोजन','पोटाश']},
+];
+
+const PRICE_INDEX = [88,75,62,55,70,80,95,98,90,82,78,92];
+
+const SEASON_DATA = {
+  kharif:{
+    plots:[
+      {icon:'🍅',label:'टमाटर',   state:'ready',   growth:100, tip:'खरीफ टमाटर — पूरी तरह तैयार!', fertiliser:'DAP + पोटाश', days:'120 दिन'},
+      {icon:'🌿',label:'भिंडी',   state:'ready',   growth:100, tip:'भिंडी — कटाई का समय!',          fertiliser:'यूरिया',      days:'60 दिन'},
+      {icon:'🍆',label:'बैंगन',   state:'growing', growth:75,  tip:'बैंगन — 25% और बढ़ना है',        fertiliser:'नाइट्रोजन', days:'90 दिन'},
+      {icon:'🌽',label:'मक्का',   state:'growing', growth:60,  tip:'मक्का — सिंचाई जरूरी',           fertiliser:'यूरिया',     days:'100 दिन'},
+      {icon:'🌶️',label:'मिर्च',  state:'growing', growth:55,  tip:'हरी मिर्च — बढ़ रही है',         fertiliser:'पोटाश',      days:'80 दिन'},
+      {icon:'🥒',label:'करेला',   state:'seedling',growth:25,  tip:'करेला — अंकुरण चरण',             fertiliser:'DAP',         days:'70 दिन'},
+      {icon:'🥬',label:'लौकी',    state:'growing', growth:70,  tip:'लौकी — अच्छी बढ़त',              fertiliser:'नाइट्रोजन', days:'85 दिन'},
+      {icon:'🎃',label:'कद्दू',   state:'seedling',growth:20,  tip:'कद्दू — अंकुर अवस्था',           fertiliser:'फास्फोरस',   days:'110 दिन'},
+      {icon:'🌿',label:'पालक',    state:'ready',   growth:100, tip:'पालक — ताज़ा कटाई करें!',        fertiliser:'गोबर खाद',   days:'40 दिन'},
+      {icon:'💧',label:'सिंचाई',  state:'water',   growth:0,   tip:'💧 ड्रिप सिंचाई चल रही है',      fertiliser:'—',           days:'—'},
+      {icon:'🍅',label:'टमाटर',   state:'growing', growth:50,  tip:'टमाटर — मध्य बढ़त',             fertiliser:'DAP',         days:'120 दिन'},
+      {icon:'🌿',label:'भिंडी',   state:'seedling',growth:15,  tip:'भिंडी — नई बुवाई',               fertiliser:'यूरिया',     days:'60 दिन'},
+      {icon:'🌱',label:'खाली',    state:'soil',    growth:0,   tip:'🟫 खाली खेत — बुवाई के लिए तैयार',fertiliser:'गोबर खाद',  days:'—'},
+      {icon:'🍆',label:'बैंगन',   state:'ready',   growth:100, tip:'बैंगन — कटाई करें!',             fertiliser:'नाइट्रोजन', days:'90 दिन'},
+      {icon:'🌶️',label:'मिर्च',  state:'growing', growth:80,  tip:'मिर्च — लगभग तैयार',             fertiliser:'पोटाश',      days:'80 दिन'},
+      {icon:'💧',label:'सिंचाई',  state:'water',   growth:0,   tip:'💧 फव्वारा सिंचाई',              fertiliser:'—',           days:'—'},
+      {icon:'🥒',label:'तोरई',    state:'growing', growth:45,  tip:'तोरई — बढ़त जारी है',            fertiliser:'DAP',         days:'65 दिन'},
+      {icon:'🌱',label:'खाली',    state:'soil',    growth:0,   tip:'🟫 खाली — बुवाई योजना बनाएं',    fertiliser:'गोबर खाद',   days:'—'},
+      {icon:'🌽',label:'मक्का',   state:'ready',   growth:100, tip:'मक्का — मंडी भेजने का समय!',     fertiliser:'यूरिया',     days:'100 दिन'},
+      {icon:'🥔',label:'अरबी',    state:'growing', growth:65,  tip:'अरबी — जड़ें विकसित हो रही हैं', fertiliser:'फास्फोरस',   days:'180 दिन'},
+    ],
+    temp:'32°C', moisture:'68%', revenue:'₹18k', weather:'⛈️', weatherDesc:'मानसून वर्षा',
+    weekWeather:['🌧️','⛅','🌧️','🌦️','⛈️'], days:['सोम','मंगल','बुध','गुरु','शुक्र']
+  },
+  rabi:{
+    plots:[
+      {icon:'🥔',label:'आलू',     state:'ready',   growth:100, tip:'आलू — मंडी के लिए तैयार!',      fertiliser:'DAP + पोटाश', days:'90 दिन'},
+      {icon:'🧅',label:'प्याज',   state:'ready',   growth:100, tip:'प्याज — कटाई समय!',              fertiliser:'नाइट्रोजन', days:'120 दिन'},
+      {icon:'🥕',label:'गाजर',    state:'growing', growth:70,  tip:'गाजर — अच्छी जड़ें',             fertiliser:'फास्फोरस',  days:'80 दिन'},
+      {icon:'🥦',label:'गोभी',    state:'growing', growth:60,  tip:'फूलगोभी — बढ़ रही है',           fertiliser:'DAP',         days:'90 दिन'},
+      {icon:'🫛',label:'मटर',     state:'ready',   growth:100, tip:'मटर — मीठे और तैयार!',           fertiliser:'फास्फोरस',  days:'75 दिन'},
+      {icon:'🧄',label:'लहसुन',   state:'growing', growth:50,  tip:'लहसुन — बल्ब बन रहे हैं',       fertiliser:'जिंक',        days:'150 दिन'},
+      {icon:'🌿',label:'मेथी',    state:'seedling',growth:20,  tip:'मेथी — नई बुवाई',                fertiliser:'गोबर खाद',  days:'45 दिन'},
+      {icon:'🌿',label:'पालक',    state:'growing', growth:80,  tip:'पालक — लगभग तैयार',              fertiliser:'नाइट्रोजन', days:'40 दिन'},
+      {icon:'💧',label:'सिंचाई',  state:'water',   growth:0,   tip:'💧 सर्दी सिंचाई',                fertiliser:'—',           days:'—'},
+      {icon:'🥬',label:'गोभी',    state:'ready',   growth:100, tip:'पत्तागोभी — कटाई करें!',        fertiliser:'नाइट्रोजन', days:'80 दिन'},
+      {icon:'🥕',label:'गाजर',    state:'seedling',growth:25,  tip:'गाजर — नई बुवाई',               fertiliser:'फास्फोरस',  days:'80 दिन'},
+      {icon:'🧅',label:'प्याज',   state:'growing', growth:65,  tip:'प्याज — बल्ब भर रहे हैं',       fertiliser:'पोटाश',      days:'120 दिन'},
+      {icon:'🌱',label:'खाली',    state:'soil',    growth:0,   tip:'🟫 खाली मिट्टी',                  fertiliser:'गोबर खाद',  days:'—'},
+      {icon:'🥔',label:'आलू',     state:'growing', growth:55,  tip:'आलू — कंद बन रहे हैं',          fertiliser:'यूरिया',     days:'90 दिन'},
+      {icon:'🫛',label:'मटर',     state:'growing', growth:75,  tip:'मटर — फलियाँ आ रही हैं',        fertiliser:'फास्फोरस',  days:'75 दिन'},
+      {icon:'🌿',label:'सरसों',   state:'growing', growth:40,  tip:'सरसों साग — सर्दी की फसल',      fertiliser:'नाइट्रोजन', days:'90 दिन'},
+      {icon:'🟣',label:'चुकंदर',  state:'seedling',growth:15,  tip:'चुकंदर — अंकुर',                fertiliser:'फास्फोरस',  days:'70 दिन'},
+      {icon:'💧',label:'सिंचाई',  state:'water',   growth:0,   tip:'💧 सिंचाई',                      fertiliser:'—',           days:'—'},
+      {icon:'🌱',label:'खाली',    state:'soil',    growth:0,   tip:'🟫 खाली',                        fertiliser:'गोबर खाद',  days:'—'},
+      {icon:'🥦',label:'ब्रोकली', state:'ready',   growth:100, tip:'ब्रोकली — हरी और ताज़ी!',       fertiliser:'नाइट्रोजन', days:'75 दिन'},
+    ],
+    temp:'18°C', moisture:'55%', revenue:'₹22k', weather:'🌫️', weatherDesc:'धुंध व ठंड',
+    weekWeather:['🌫️','🌤️','☀️','🌤️','🌫️'], days:['सोम','मंगल','बुध','गुरु','शुक्र']
+  },
+  zaid:{
+    plots:[
+      {icon:'🥒',label:'खीरा',    state:'ready',   growth:100, tip:'खीरा — ठंडा और ताज़ा!',         fertiliser:'नाइट्रोजन', days:'55 दिन'},
+      {icon:'🍉',label:'तरबूज',   state:'growing', growth:75,  tip:'तरबूज — मीठा हो रहा है',        fertiliser:'पोटाश',      days:'90 दिन'},
+      {icon:'🍈',label:'खरबूज',   state:'growing', growth:60,  tip:'खरबूज — सुगंध आ रही है',        fertiliser:'DAP',         days:'85 दिन'},
+      {icon:'🟢',label:'परवल',    state:'ready',   growth:100, tip:'परवल — कटाई करें!',              fertiliser:'नाइट्रोजन', days:'60 दिन'},
+      {icon:'🍏',label:'टिंडा',   state:'growing', growth:50,  tip:'टिंडा — बढ़ रहा है',            fertiliser:'DAP',         days:'65 दिन'},
+      {icon:'🥒',label:'खीरा',    state:'seedling',growth:20,  tip:'खीरा — नई बुवाई',               fertiliser:'नाइट्रोजन', days:'55 दिन'},
+      {icon:'🍉',label:'तरबूज',   state:'ready',   growth:100, tip:'तरबूज — मंडी भेजें!',           fertiliser:'पोटाश',      days:'90 दिन'},
+      {icon:'💧',label:'सिंचाई',  state:'water',   growth:0,   tip:'💧 गर्मी सिंचाई',               fertiliser:'—',           days:'—'},
+      {icon:'🌿',label:'लौकी',    state:'growing', growth:65,  tip:'लौकी — बढ़त जारी',              fertiliser:'नाइट्रोजन', days:'85 दिन'},
+      {icon:'🌱',label:'खाली',    state:'soil',    growth:0,   tip:'🟫 खाली',                        fertiliser:'—',           days:'—'},
+      {icon:'🍈',label:'खरबूज',   state:'ready',   growth:100, tip:'खरबूज — मीठा और तैयार!',        fertiliser:'DAP',         days:'85 दिन'},
+      {icon:'🟢',label:'परवल',    state:'growing', growth:45,  tip:'परवल — बढ़ रहा है',             fertiliser:'नाइट्रोजन', days:'60 दिन'},
+      {icon:'💧',label:'सिंचाई',  state:'water',   growth:0,   tip:'💧 ड्रिप सिंचाई',              fertiliser:'—',           days:'—'},
+      {icon:'🌿',label:'भिंडी',   state:'seedling',growth:10,  tip:'भिंडी — नव अंकुर',              fertiliser:'यूरिया',     days:'60 दिन'},
+      {icon:'🌱',label:'खाली',    state:'soil',    growth:0,   tip:'🟫 बुवाई की तैयारी',            fertiliser:'गोबर खाद',  days:'—'},
+      {icon:'🥒',label:'तोरई',    state:'growing', growth:70,  tip:'तोरई — गर्मी फसल',              fertiliser:'DAP',         days:'65 दिन'},
+      {icon:'🌱',label:'खाली',    state:'soil',    growth:0,   tip:'🟫 खाली',                        fertiliser:'—',           days:'—'},
+      {icon:'🍏',label:'टिंडा',   state:'ready',   growth:100, tip:'टिंडा — तैयार है!',             fertiliser:'DAP',         days:'65 दिन'},
+      {icon:'💧',label:'सिंचाई',  state:'water',   growth:0,   tip:'💧 सिंचाई',                     fertiliser:'—',           days:'—'},
+      {icon:'🌱',label:'खाली',    state:'soil',    growth:0,   tip:'🟫 खाली',                        fertiliser:'—',           days:'—'},
+    ],
+    temp:'38°C', moisture:'40%', revenue:'₹14k', weather:'☀️', weatherDesc:'भीषण गर्मी',
+    weekWeather:['☀️','☀️','☀️','🌤️','☀️'], days:['सोम','मंगल','बुध','गुरु','शुक्र']
+  },
+  winter:{
+    plots:[
+      {icon:'🌿',label:'पालक',    state:'growing', growth:60,  tip:'पालक — सर्दी की ताज़ी पालक',    fertiliser:'नाइट्रोजन', days:'40 दिन'},
+      {icon:'🌿',label:'मेथी',    state:'growing', growth:50,  tip:'मेथी — खुशबूदार मेथी',           fertiliser:'गोबर खाद',  days:'45 दिन'},
+      {icon:'🌿',label:'धनिया',   state:'ready',   growth:100, tip:'धनिया — ताज़ा! आज काटें',       fertiliser:'नाइट्रोजन', days:'30 दिन'},
+      {icon:'🌱',label:'खाली',    state:'soil',    growth:0,   tip:'🟫 खाली',                        fertiliser:'—',           days:'—'},
+      {icon:'🌿',label:'पुदीना',  state:'growing', growth:40,  tip:'पुदीना — सुगंधित',               fertiliser:'नाइट्रोजन', days:'35 दिन'},
+      {icon:'🌱',label:'खाली',    state:'soil',    growth:0,   tip:'🟫 खाली',                        fertiliser:'—',           days:'—'},
+      {icon:'🌿',label:'सरसों',   state:'growing', growth:70,  tip:'सरसों साग — सर्दी का स्वाद',    fertiliser:'नाइट्रोजन', days:'90 दिन'},
+      {icon:'💧',label:'सिंचाई',  state:'water',   growth:0,   tip:'💧 सिंचाई',                     fertiliser:'—',           days:'—'},
+      {icon:'🌿',label:'पालक',    state:'seedling',growth:20,  tip:'पालक — नई बुवाई',               fertiliser:'नाइट्रोजन', days:'40 दिन'},
+      {icon:'🌿',label:'मेथी',    state:'ready',   growth:100, tip:'मेथी — कटाई करें!',             fertiliser:'गोबर खाद',  days:'45 दिन'},
+      {icon:'🌱',label:'खाली',    state:'soil',    growth:0,   tip:'🟫 खाली',                        fertiliser:'—',           days:'—'},
+      {icon:'🌿',label:'धनिया',   state:'growing', growth:55,  tip:'धनिया — बढ़ रहा है',            fertiliser:'नाइट्रोजन', days:'30 दिन'},
+      {icon:'🌱',label:'खाली',    state:'soil',    growth:0,   tip:'🟫 खाली',                        fertiliser:'—',           days:'—'},
+      {icon:'🌿',label:'हरी प्याज',state:'growing',growth:45,  tip:'हरी प्याज — सर्दी में अच्छी', fertiliser:'नाइट्रोजन', days:'50 दिन'},
+      {icon:'🌱',label:'खाली',    state:'soil',    growth:0,   tip:'🟫 खाली',                        fertiliser:'—',           days:'—'},
+      {icon:'🌱',label:'खाली',    state:'soil',    growth:0,   tip:'🟫 खाली',                        fertiliser:'—',           days:'—'},
+      {icon:'💧',label:'सिंचाई',  state:'water',   growth:0,   tip:'💧 सिंचाई',                     fertiliser:'—',           days:'—'},
+      {icon:'🌿',label:'सरसों',   state:'seedling',growth:15,  tip:'सरसों — नव अंकुर',              fertiliser:'नाइट्रोजन', days:'90 दिन'},
+      {icon:'🌱',label:'खाली',    state:'soil',    growth:0,   tip:'🟫 खाली',                        fertiliser:'—',           days:'—'},
+      {icon:'🌱',label:'खाली',    state:'soil',    growth:0,   tip:'🟫 खाली',                        fertiliser:'—',           days:'—'},
+    ],
+    temp:'12°C', moisture:'75%', revenue:'₹8k', weather:'❄️', weatherDesc:'ठंड व कोहरा',
+    weekWeather:['❄️','🌫️','🌤️','🌫️','❄️'], days:['सोम','मंगल','बुध','गुरु','शुक्र']
+  }
+};
+
+const FERTILISERS = [
+  {key:'N',icon:'🌿',name:'नाइट्रोजन (N)',nameEn:'Nitrogen',symbol:'N',cls:'nitrogen',
+   desc:'पत्तियों की बढ़त व हरापन। बुवाई के शुरुआती दौर में डालें।',
+   crops:['टमाटर','मक्का','भिंडी','पालक','मेथी'],
+   meters:[{label:'पत्ती वृद्धि',val:92,color:'#27ae60'},{label:'हरापन',val:86,color:'#2ecc71'}],
+   apply:'खरीफ शुरू / अक्तूबर',dosage:'120–150 किग्रा/हे.'},
+  {key:'U',icon:'⚗️',name:'यूरिया',nameEn:'Urea (46% N)',symbol:'46N',cls:'urea',
+   desc:'सबसे सस्ता नाइट्रोजन स्रोत। सिंचाई के साथ डालें। भारत में सबसे लोकप्रिय।',
+   crops:['आलू','मक्का','टमाटर','प्याज'],
+   meters:[{label:'नाइट्रोजन',val:88,color:'#ff9800'},{label:'किफ़ायत',val:95,color:'#e65100'}],
+   apply:'बुवाई के 15-20 दिन बाद',dosage:'100–130 किग्रा/हे.'},
+  {key:'D',icon:'🟫',name:'DAP (डीएपी)',nameEn:'Di-Ammonium Phosphate',symbol:'DAP',cls:'dap',
+   desc:'फास्फोरस + नाइट्रोजन। जड़ विकास और फूल आने में सहायक। बुवाई पर डालें।',
+   crops:['टमाटर','आलू','भिंडी','गोभी','मटर'],
+   meters:[{label:'जड़ वृद्धि',val:90,color:'#8bc34a'},{label:'फूल आना',val:82,color:'#558b2f'}],
+   apply:'बुवाई के समय',dosage:'50–75 किग्रा/हे.'},
+  {key:'P',icon:'🟠',name:'फास्फोरस (P)',nameEn:'Phosphorus',symbol:'P',cls:'phosphorus',
+   desc:'जड़ तंत्र मजबूत। फूल व फल लगाने में मदद करता है।',
+   crops:['गाजर','मूली','आलू','लहसुन','मटर'],
+   meters:[{label:'जड़ मजबूती',val:94,color:'#e67e22'},{label:'फूल सेट',val:80,color:'#f39c12'}],
+   apply:'भूमि तैयारी के समय',dosage:'60–90 किग्रा/हे.'},
+  {key:'K',icon:'💜',name:'पोटाश (K)',nameEn:'Potassium',symbol:'K',cls:'potassium',
+   desc:'फलों की गुणवत्ता, रोग प्रतिरोधक क्षमता व जल अवशोषण।',
+   crops:['टमाटर','आलू','कद्दू','खीरा','मिर्च'],
+   meters:[{label:'फल गुणवत्ता',val:88,color:'#9b59b6'},{label:'रोग रोधक',val:75,color:'#8e44ad'}],
+   apply:'मध्य बढ़त काल',dosage:'80–100 किग्रा/हे.'},
+  {key:'C',icon:'🍂',name:'गोबर खाद',nameEn:'Compost / Gobar Khad',symbol:'ORG',cls:'compost',
+   desc:'मिट्टी की संरचना, जलधारण व सूक्ष्मजीव। सबसे प्राकृतिक खाद।',
+   crops:['सभी फसलें'],
+   meters:[{label:'मिट्टी स्वास्थ्य',val:95,color:'#795548'},{label:'नमी रोकना',val:80,color:'#6d4c41'}],
+   apply:'बुवाई से पहले',dosage:'10–20 टन/हे.'},
+  {key:'L',icon:'⬜',name:'चूना (Lime)',nameEn:'Garden Lime',symbol:'Ca',cls:'lime',
+   desc:'मिट्टी का pH बढ़ाता है। टमाटर में ब्लॉसम-एंड रॉट रोकता है।',
+   crops:['टमाटर','कद्दू','खीरा','पालक'],
+   meters:[{label:'pH संतुलन',val:82,color:'#607d8b'},{label:'कैल्शियम',val:70,color:'#546e7a'}],
+   apply:'बुवाई से 6-8 सप्ताह पहले',dosage:'1–2.5 टन/हे.'},
+  {key:'Z',icon:'🔵',name:'सूक्ष्म पोषक (Zn/B)',nameEn:'Micronutrients Zinc/Boron',symbol:'Zn',cls:'zinc',
+   desc:'जिंक व बोरॉन की कमी से बचाव। जड़ वाली फसलों के लिए जरूरी।',
+   crops:['गाजर','आलू','मक्का','लहसुन'],
+   meters:[{label:'एन्जाइम',val:72,color:'#00bcd4'},{label:'कोशिका',val:65,color:'#0097a7'}],
+   apply:'पर्ण छिड़काव — बढ़त काल',dosage:'1–3 किग्रा/हे.'},
+];
+
+// ── STATE ──
+let currentSeason = 'kharif';
+let currentPage   = 'farm';
+
+// ── NAVIGATION ──
+function showPage(page, btn) {
+  currentPage = page;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  btn.classList.add('active');
+}
+
+function setSeason(s, btn) {
+  currentSeason = s;
+  document.querySelectorAll('.season-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  renderField(); renderStats();
+}
+
+// ── RENDER FIELD ──
+function renderField() {
+  const d = SEASON_DATA[currentSeason];
+  const g = document.getElementById('fieldGrid');
+  g.innerHTML = '';
+  d.plots.forEach((p, idx) => {
+    const div = document.createElement('div');
+    div.className = `plot ${p.state}`;
+    div.innerHTML = `<span>${p.icon}</span><span class="crop-label">${p.label}</span><div class="growth-bar" style="width:${p.growth}%"></div>`;
+    div.addEventListener('click', () => openModal(p));
+    g.appendChild(div);
+  });
+  document.getElementById('weatherEmoji').textContent = d.weather;
+  document.getElementById('weatherTemp').textContent = d.temp;
+  document.getElementById('weatherDesc').textContent = d.weatherDesc;
+  const ww = document.getElementById('weekWeather');
+  ww.innerHTML = d.weekWeather.map((w,i) => `<div class="weather-day"><div class="wd-emoji">${w}</div><div class="wd-label">${d.days[i]}</div></div>`).join('');
+}
+
+// ── MODAL ──
+function openModal(p) {
+  const stateMap = {soil:'खाली मिट्टी',seedling:'अंकुर 🌱',growing:'बढ़ रहा है 🌿',ready:'कटाई तैयार ✅',water:'सिंचाई 💧'};
+  document.getElementById('modalTitle').textContent = `${p.icon} ${p.label}`;
+  document.getElementById('modalContent').innerHTML = `
+    <div class="modal-row"><span class="modal-key">अवस्था</span><span class="modal-val">${stateMap[p.state]||p.state}</span></div>
+    <div class="modal-row"><span class="modal-key">वृद्धि</span><span class="modal-val">${p.growth}%</span></div>
+    <div class="modal-row"><span class="modal-key">अवधि</span><span class="modal-val">${p.days}</span></div>
+    <div class="modal-row"><span class="modal-key">खाद</span><span class="modal-val">${p.fertiliser}</span></div>
+    <div class="modal-row"><span class="modal-key">जानकारी</span><span class="modal-val" style="max-width:60%;text-align:right">${p.tip}</span></div>
+    <div style="margin-top:12px">
+      <div style="background:#f0ebe0;border-radius:8px;height:8px;overflow:hidden">
+        <div style="background:linear-gradient(90deg,#5cb85c,#FFD700);height:100%;width:${p.growth}%;transition:width 0.5s"></div>
+      </div>
+      <div style="font-size:0.65rem;color:var(--muted);margin-top:4px;font-family:'Noto Sans Devanagari',sans-serif;text-align:center">वृद्धि प्रगति</div>
+    </div>
+  `;
+  document.getElementById('plotModal').classList.add('show');
+}
+function closeModal(e) {
+  if (!e || e.target.id === 'plotModal') {
+    document.getElementById('plotModal').classList.remove('show');
+  }
+}
+
+// ── STATS ──
+function renderStats() {
+  const d = SEASON_DATA[currentSeason];
+  const ready = d.plots.filter(p => p.state === 'ready').length;
+  const active = d.plots.filter(p => p.state !== 'soil' && p.state !== 'water').length;
+  document.getElementById('statPlots').textContent = active;
+  document.getElementById('statTemp').textContent = d.temp;
+  document.getElementById('statHarvest').textContent = ready;
+  document.getElementById('statRevenue').textContent = d.revenue;
+}
+
+// ── CALENDAR ──
+function renderCalendar() {
+  const g = document.getElementById('calendarGrid');
+  g.innerHTML = '';
+  g.appendChild(makeEl('div','cal-header',''));
+  MONTHS.forEach((m,i) => {
+    g.appendChild(makeEl('div','cal-header',`${m}`));
+  });
+  CROPS.forEach(crop => {
+    const nc = makeEl('div','cal-crop','');
+    nc.innerHTML = `<span style="font-size:0.95rem">${crop.icon}</span>${crop.hi}<span class="cal-en">${crop.en}</span>`;
+    g.appendChild(nc);
+    for(let m=1;m<=12;m++){
+      const cell = document.createElement('div');
+      cell.className = 'cal-cell';
+      if(crop.peak.includes(m))    cell.classList.add('peak');
+      else if(crop.harvest.includes(m)) cell.classList.add('harvest');
+      else if(crop.grow.includes(m))    cell.classList.add('grow');
+      else if(crop.prep.includes(m))    cell.classList.add('prep');
+      else cell.classList.add('empty');
+      g.appendChild(cell);
+    }
+  });
+}
+
+// ── PRICE CHART ──
+function renderPriceChart() {
+  const chart = document.getElementById('priceChart');
+  chart.innerHTML = '';
+  const max = Math.max(...PRICE_INDEX);
+  const h = 130;
+  MONTHS.forEach((m,i) => {
+    const val = PRICE_INDEX[i];
+    const barH = Math.round((val/max)*h);
+    const isPeak = val>=90, isGood = val>=75;
+    const wrap = document.createElement('div'); wrap.className='chart-bar-wrap';
+    const bar  = document.createElement('div'); bar.className='chart-bar';
+    bar.style.height = barH+'px';
+    bar.style.background = isPeak?'linear-gradient(180deg,#ff6b6b,#d63031)':isGood?'linear-gradient(180deg,#FFD700,#e67e22)':'linear-gradient(180deg,#a8d880,#5cb85c)';
+    const vl = document.createElement('div'); vl.className='bar-val'; vl.textContent='₹'+val; bar.appendChild(vl);
+    const ml = document.createElement('div'); ml.className='chart-month'; ml.textContent=m;
+    wrap.appendChild(bar); wrap.appendChild(ml); chart.appendChild(wrap);
+  });
+}
+
+// ── VEG GALLERY ──
+function renderVegGallery() {
+  const g = document.getElementById('vegGallery');
+  g.innerHTML = '';
+  const sl = {kharif:'खरीफ',rabi:'रबी',zaid:'ज़ायद',all:'सर्वकालिक'};
+  const sc = {kharif:'s-kharif',rabi:'s-rabi',zaid:'s-zaid',all:'s-all'};
+  ALL_VEGS.forEach(v => {
+    const card = document.createElement('div'); card.className='veg-card';
+    card.innerHTML=`<span class="veg-season ${sc[v.season]}">${sl[v.season]}</span><span class="veg-emoji">${v.icon}</span><span class="veg-hi">${v.hi}</span><span class="veg-en">${v.en}</span><span class="veg-price">${v.price}</span>`;
+    g.appendChild(card);
+  });
+}
+
+// ── FERTILISER ──
+function renderFertilisers() {
+  const g = document.getElementById('fertGrid');
+  g.innerHTML = '';
+  FERTILISERS.forEach(f => {
+    const card = document.createElement('div'); card.className=`fert-card ${f.cls}`;
+    const crops = f.crops.map(c=>`<span class="fert-crop-tag">${c}</span>`).join('');
+    const meters = f.meters.map(m=>`<div class="fert-meter"><div class="fert-meter-label"><span>${m.label}</span><span>${m.val}%</span></div><div class="fert-bar"><div class="fert-fill" style="width:${m.val}%;background:${m.color}"></div></div></div>`).join('');
+    card.innerHTML=`<div class="fert-symbol">${f.symbol}</div><div class="fert-icon">${f.icon}</div><div class="fert-name">${f.name}</div><div class="fert-name-hi">${f.nameEn}</div><div class="fert-desc">${f.desc}</div><div class="fert-crops">${crops}</div>${meters}<div style="margin-top:7px;padding-top:5px;border-top:1px dashed #eee;font-size:0.6rem;color:#888">📅 ${f.apply} · 💊 ${f.dosage}</div>`;
+    g.appendChild(card);
+  });
+}
+
+function makeEl(tag,cls,html){const e=document.createElement(tag);e.className=cls;e.innerHTML=html;return e;}
+
+// ── PWA: SERVICE WORKER ──
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(reg => console.log('SW registered:', reg.scope))
+      .catch(err => console.log('SW error:', err));
+  });
+}
+
+// ── PWA: INSTALL PROMPT ──
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBanner').classList.add('show');
+});
+
+document.getElementById('installBtn').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('installBanner').classList.remove('show');
+});
+
+document.getElementById('bannerClose').addEventListener('click', () => {
+  document.getElementById('installBanner').classList.remove('show');
+});
+
+// iOS detection
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isInStandalone = window.navigator.standalone;
+if (isIOS && !isInStandalone) {
+  setTimeout(() => document.getElementById('iosTip').classList.add('show'), 2000);
+}
+
+// ── OFFLINE DETECTION ──
+window.addEventListener('online',  () => {
+  document.getElementById('offlineBadge').classList.remove('show');
+  document.getElementById('onlineStatus').textContent = '🟢 Online';
+});
+window.addEventListener('offline', () => {
+  document.getElementById('offlineBadge').classList.add('show');
+  document.getElementById('onlineStatus').textContent = '🔴 Offline';
+});
+if (!navigator.onLine) {
+  document.getElementById('offlineBadge').classList.add('show');
+  document.getElementById('onlineStatus').textContent = '🔴 Offline';
+}
+
+// ── INIT ──
+renderField(); renderStats(); renderCalendar(); renderPriceChart(); renderVegGallery(); renderFertilisers();
+</script>
+</body>
+</html>

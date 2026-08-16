@@ -1,0 +1,41 @@
+{
+  "name": "किसान फसल डैशबोर्ड",
+  "short_name": "KisanApp",
+  "description": "भारतीय किसानों के लिए फसल मौसम डैशबोर्ड",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1a3a1a",
+  "theme_color": "#FF9933",
+  "lang": "hi",
+  "categories": ["agriculture", "productivity"],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [],
+  "shortcuts": [
+    {
+      "name": "खरीफ फसल",
+      "short_name": "खरीफ",
+      "description": "खरीफ मौसम देखें",
+      "url": "./index.html#kharif"
+    },
+    {
+      "name": "रबी फसल",
+      "short_name": "रबी",
+      "description": "रबी मौसम देखें",
+      "url": "./index.html#rabi"
+    }
+  ]
+}
